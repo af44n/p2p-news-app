@@ -24,6 +24,7 @@ serapath asked how autobase and holepunch's autobee differ in how every device e
 - c goes offline and writes z. then a writes x and b writes y after it, so b has seen x. 2 of 3 writers (4 of 6 weight) link x
 - when c comes back, a and c both have `start z x y` (b wasnt printed). x moved behind z (same weight, z has the earlier timestamp)
 - so a majority, by writers or by weight, is not final in autobee. any writer that hasnt seen x yet can still bring something that goes before it
+- the check prints ok / NOT ok now and exits 1 when its claim is wrong. 23 nov, 3 runs on 2.13.6 and 3 on 2.14.0, all ok. without the `start` round c never points to an approval, has weight 0 and z goes after x, then it says NOT ok (the control)
 - from the code its final once every writer links it, after that nobody can write something next to it anymore (read, not tested). so 4 of 5 isnt final either, 5 of 5 is
 - in autobase a majority of indexers signing it is enough, everything after a signed length can still move but not before it (read, `docs/indexer-offline-check.js` showed it on autobase 6)
 

@@ -2,6 +2,7 @@
 // is something final in autobee once a majority (2 of 3 writers, 4 of 6 weight) linked it?
 // 3 indexers a, b, c. c goes offline and writes z. then a writes x and b writes after it (b has seen x).
 // c comes back. if x gets reordered behind z, 2 of 3 linking it wasnt final
+// prints ok / NOT ok per claim and exits 1 if one isnt ok
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -9,6 +10,7 @@ const Corestore = require('corestore')
 const Autobee = require('autobee')
 const b4a = require('b4a')
 const streams = new Set() // every open replication stream, data on them is when something new may have arrived
+const results = []
 
 main().catch(err => { console.error(err); process.exit(1) })
 
@@ -38,12 +40,12 @@ async function main () {
   links.push(connect(a, c), connect(b, c)) // c comes back
   await until([a, b, c], async () => (await order(a)).includes('z') && (await order(c)).includes('y'))
   const after = await order(a)
+  const on_c = await order(c)
   console.log('a after c is back: ', after.join(' '))
-  console.log('c:                 ', (await order(c)).join(' '))
-  console.log(after.indexOf('z') < after.indexOf('x')
-    ? 'x was linked by 2 of 3 writers and still got reordered behind z, so a majority is not final in autobee'
-    : 'z went after x, so x stayed where it was')
-  process.exit(0)
+  console.log('c:                 ', on_c.join(' '))
+  show('x was linked by 2 of 3 writers and still got reordered behind z, so a majority is not final in autobee', after.indexOf('z') < after.indexOf('x'))
+  show('a and c have the same order', after.join() === on_c.join())
+  process.exit(results.every(ok => ok) ? 0 : 1)
 }
 
 async function open (dir, key) {
@@ -71,6 +73,11 @@ async function order (db) {
   const out = []
   for await (const { value } of db.view.createReadStream({ gte: b4a.from('log/'), lt: b4a.from('log0') })) out.push(b4a.toString(value))
   return out
+}
+
+function show (text, ok) {
+  results.push(ok)
+  console.log(`${ok ? 'ok    ' : 'NOT ok'} ${text}`)
 }
 
 function enc (v) { return b4a.from(JSON.stringify(v)) }
