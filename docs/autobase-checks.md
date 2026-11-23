@@ -12,6 +12,7 @@ all run on the versions we had then (autobase 6.5.13, hypercore 10.38.2, coresto
 
 - the fork is part of what the indexers sign (`treeSignable(manifestHash, treeHash, length, fork)` in hypercore `lib/caps.js`). the same signture verifies for fork 0 and fails if only the fork is changed to 1. so u were right, about that
 - the number itself comes from the core tho,, a normal single writer core truncates, goes to fork 1 and signs that fine
+- the fork isnt in the tree hash tho, only in what gets signed. a core with the same 3 blocks on fork 0 and on fork 1 has the same hash at 3 and another signature, the fork 0 signature fails for the fork 1 tree. a different 3rd block gives another hash (the control). `hash()` is `crypto.tree(this.roots)` in hypercore `lib/merkle-tree.js`, and its been like that since the fork came in with hypercore 10 (10.0.0, aug 2022, `signable()` is `treeSignable(hash, this.length, this.fork)` there). hypercore 9 had no fork number at all (added 23 nov, ran 3 times)
 - the signed core of an autobase view has no keypair (2 signers quorum 2), so truncatng it gives `SESSION_NOT_WRITABLE`, and autobase only ever appends to it
 - when autobase reorders only the in memory view forks (went to 1 and 2), the signed view and system cores stayed 0
 

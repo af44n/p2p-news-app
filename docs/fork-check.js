@@ -4,6 +4,8 @@
 // over it with its own fork (the one that moves on a reorder)
 // 1. the fork is part of what gets signed (treeSignable in hypercore lib/caps.js), so changing only the fork breaks the signatrue
 // 2. a normal single writer core can truncate and sign fork 1 fine
+// 2b. the fork isnt in the tree hash (crypto.tree(roots) in hypercore lib/merkle-tree.js hash()), only in what gets signed.
+//     same blocks on fork 0 and fork 1 = same hash, other signature. a different block = other hash (the control)
 // 3. after a reorder only autobase's sessions fork, the signed view and system cores stay 0
 // 4. the signed view core has no keypair, so truncate is refused. truncating autobase's session leaves the signed part as it is
 
@@ -52,6 +54,24 @@ async function main () {
   await plain.append('w')
   const plain_ok = plain.core.verifier.verify(signed_state(plain).createTreeBatch(), signed_state(plain).signature)
   show(`2. a normal single writer core after truncate is on fork ${plain.fork}, length ${plain.length}, its own signature verifies: ${plain_ok}`, plain.fork === 1 && plain_ok)
+  // 2b. the same 3 blocks on fork 0 and on fork 1
+  const same = store_a.get({ name: 'same' })
+  await same.ready()
+  await same.append(['x', 'y', 'z'])
+  const fork_0 = { hash: hex(await same.treeHash(3)), signature: hex(signed_state(same).signature) }
+  await same.truncate(2)
+  await same.append('z')
+  const hash_1 = hex(await same.treeHash(3))
+  const signature_1 = hex(signed_state(same).signature)
+  const old_signature = signed_state(same).createTreeBatch()
+  const old_on_fork_1 = same.core.verifier.verify(old_signature, b4a.from(fork_0.signature, 'hex'))
+  old_signature.fork = 0
+  const old_on_fork_0 = same.core.verifier.verify(old_signature, b4a.from(fork_0.signature, 'hex'))
+  show(`2b. same blocks, fork 0 and fork ${same.fork}: hash at 3 ${fork_0.hash.slice(0, 16)} and ${hash_1.slice(0, 16)}, signatures differ ${fork_0.signature !== signature_1}, the fork 0 signature fails on fork 1 (${old_on_fork_1}) and verifies with fork 0 (${old_on_fork_0})`, same.fork === 1 && fork_0.hash === hash_1 && fork_0.signature !== signature_1 && !old_on_fork_1 && old_on_fork_0)
+  await same.truncate(2)
+  await same.append('q')
+  const other = hex(await same.treeHash(3))
+  show(`    control, a different 3rd block (fork ${same.fork}) gives another hash ${other.slice(0, 16)}`, other !== fork_0.hash)
   // 3. the reorder above made autobase's sessions fork, the signed cores didnt
   const forks = [signed_state(a.view).fork, signed_state(b.view).fork, signed_state(a.core).fork, signed_state(b.core).fork]
   show(`3. after the reorder autobase's view session is on fork a ${a.view.fork} b ${b.view.fork}, signed view cores a ${forks[0]} b ${forks[1]}, system cores a ${forks[2]} b ${forks[3]}`, forks.every(fork => fork === 0))
