@@ -40,6 +40,18 @@ so always 0, just that the "never" comes from nobody being able to truncate the 
 - on top, a views key changes when the users indexers change (pin check), so the key s added would go stale after a device change or recovery
 - so not as is. something that turns a users view into autobase nodes, or a stable per user key like the master core, would be needed (not checked)
 
+## a removed indexer rewrites its own input core
+
+`node docs/removed-indexer-check.js` (plain autobase 7, ran 5 times, all ok), for serapaths question if a removed indexer that signs invalid blocks and destroys its local core can stop new peers from catching up since genesis
+
+- a and b are indexers, both write, a removes b and writes more alone. then b truncates its own input core to 1 and appends 4 junk blocks with its key (fork 1), so its honest blocks are gone on b, and b meets a again
+- a keeps its signed view. but a's copy of b's input core goes to fork 1 too and the honest blocks arent stored on a anymore. for hypercore a higher fork signed by the cores key is a normal truncate (`data.fork > this.core.state.fork` in `lib/replicator.js`), it only calls it a conflict when 2 signatures exist for the same length on the same fork (`checkConflict` in `lib/core.js`)
+- a new peer that fast forwards (the default) gets the same view as a, it starts from what is signed and doesnt need b's old blocks
+- a new peer with `fastForward: false`, that applies every node from the start, gets stuck at 1 entry with signed length 0. also when it only talks to a, cuz a doesnt have the honest blocks either. no error, no warning
+- control in the same script, b doesnt rewrite. a keeps b's input core on fork 0 and all 3 new peers get the same view as a
+
+so a writer thats gone can still break replaying from genesis, the signed state is what stays. the signed view and system cores b cant rewrite alone, they need a quorum (`Math.min(signers.length, (signers.length >> 1) + 1)` in autobase `lib/store.js`, 2 of 2 here), only cores where it was the only signer (not checked). keeping old forks of a core and replicating them (serapaths hypercore-archive idea) would keep b's fork 0 blocks around, not checked either
+
 ## what happens to the view and system cores over time
 
 `node docs/view-history-check.js` 
