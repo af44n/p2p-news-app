@@ -77,7 +77,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@hyperswarm/dht-relay": "github:serapath/hyperdht-relay#16f92d1bce6addd3e282e7344f4f4450ebf15e3c",
+    "@hyperswarm/dht-relay": "github:serapath/hyperdht-relay#763ba85c6ccb204257d2ee079b15f9def12e2dd3",
     "@hyperswarm/testnet": "^3.1.4",
     "acorn": "8.19.0",
     "acorn-walk": "8.3.5",
