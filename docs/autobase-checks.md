@@ -40,6 +40,16 @@ so always 0, just that the "never" comes from nobody being able to truncate the 
 - on top, a views key changes when the users indexers change (pin check), so the key s added would go stale after a device change or recovery
 - so not as is. something that turns a users view into autobase nodes, or a stable per user key like the master core, would be needed (not checked)
 
+## the first steps of an autobase
+
+`node docs/autobase-steps-check.js` (plain autobase 7, 2 devices, ran 5 times, all ok), behind the first chapters of [autobase-model.md](autobase-model.md)
+
+- the autobase key is the key of the first devices own writer core, the system core and the view have their own keys
+- the first device is an indexer from the start, 1 indexer in the system core
+- an append is one block in the devices writer core, `{ version, node: { heads, value }, checkpoint, digest, optimistic, trace }`, and apply put the value into the view
+- heads only list the newest nodes that nothing else links already. a's node written after a applied b's b1 had only a's own last node as head in 3 of 5 runs, only b's node in 1 and both in 1, following the heads back reached b1 every time. an older version of the check looked at b's next node after b's view had a's entry, and in 1 of 3 runs that node didnt have it in its past, not explained
+- acks are blocks with no value that link what that indexer has seen
+
 ## a removed indexer rewrites its own input core
 
 `node docs/removed-indexer-check.js` (plain autobase 7, ran 5 times, all ok), for serapaths question if a removed indexer that signs invalid blocks and destroys its local core can stop new peers from catching up since genesis
