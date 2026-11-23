@@ -6,7 +6,7 @@
 // every run uses its own vault folder (identity-test-<run>) and worker, a tab deletes the folders of older runs first
 const daemon = require('../lib/node_modules/daemon')
 const serve_webrtc = require('../lib/node_modules/webrtc-bridge/page')
-const { make_tx } = require('../lib/node_modules/iframe-runtime')
+const { make_tx } = require('../lib/node_modules/message')
 
 const [role, run, label] = location.hash.slice(1).split(':')
 // each device is its own subdomain of localhost, so its own origin and storage, but its one server

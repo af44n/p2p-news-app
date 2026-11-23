@@ -71,7 +71,7 @@ Every message has the same shape:
 - `data` - anything that belongs to the type
 - `meta` - `{ time, stack }`
 
-`make_tx(by)` returns `tx`, which creates these messages and keeps the counters:
+`make_tx(by)` returns `tx`, which creates these messages and keeps the counters. it lives in the `message` module now (`lib/node_modules/message`), `vm.make_tx` is the same function:
 
 ```javascript
 const tx = vm.make_tx('host')
