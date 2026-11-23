@@ -30,3 +30,49 @@ serapath wants the way apps use the datashell process to be the same in the brow
 4. callbacks become actions the other side answers (e.g. the daemon asks `seed.confirm` and the command answers), so the format stays plain json
 
 questions for basim: is the `kind.action` type ok with u, and should the vault namespace live in runtime.js or in a module the daemon loads?
+
+## the namespaced api, how it could look (proposal, 21 and 22 nov)
+
+**proposal**, nothing built. this is what i showed in the worklog-56 thread, changed with what serapath said there (21 nov, 10:31 to 10:54 PM). the plan is to build it one namespace at a time, `vault` first, then `devices`, then `apps`
+
+```js
+const daemon = require('daemon')
+const ds = await daemon.up()
+
+await ds.vault.put('settings/theme', 'dark')  // now vault_put
+const theme = await ds.vault.get('settings/theme') // now vault_get
+await ds.vault.del('settings/theme')           // now vault_del
+
+const invite = await ds.devices.invite()       // now create_vault_invite, then verify_vault_pairing / deny_vault_pairing
+const devices = await ds.devices.list()        // now get_paired_devices, remove one with remove_device
+const apps = await ds.apps.list()              // now list_apps, get_app, open_app
+```
+
+watching is a function, not a loop. serapath wasnt a fan of `for await` for it, the code after the loop never runs and the loop body cant be changed later
+
+```js
+ds.vault.watch('settings/', on_change)  // subscribe
+ds.vault.watch('settings/', on_other)   // the same path with another function switches the listener
+ds.vault.watch('settings/')             // no function stops it
+// it returns a promise, await it to wait like a loop would, or dont and the code goes on
+
+function on_change (change) { console.log(change.key, change.value) }
+function on_other (change) {}
+```
+
+under it its plain messages in our format, nothing hidden in a wrapper (serapath, "closes to the metal", so developers see how it works and can add sugar themselves)
+
+```js
+// page -> vault, subscribe
+{ head: [page, vault, 7], refs: {}, type: 'subscribe', data: ['settings/'], meta: { time } }
+// vault -> page, one per change, they point back to the subscribe
+{ head: [vault, page, 3], refs: { cause: [page, vault, 7] }, type: 'change', data: { key: 'settings/theme', value: 'dark' }, meta: { time } }
+// page -> vault, stop
+{ head: [page, vault, 8], refs: { cause: [page, vault, 7] }, type: 'unsubscribe', data: null, meta: { time } }
+```
+
+- `subscribe` is only for one peer or device u ask directly. a public feed is just replicated, no subscribe needed
+- `head` is `[by, to, mid]`, and `by` / `to` are always ids. between devices the device keys, the message is a block in the senders hypercore and the receiver answers in its own, `mid` is the `core.length`. inside one app the ids can be a `Symbol(...)` of the module path, with the device key (and the identity when it goes to another person) in front when it leaves the device
+- by default these are plain messages over a port (the local shortcut). a channel only gets real hypercores when its needed, like a remote debugging session someone else can watch, so the api and the messages have to be the same both ways and the upgrade happens behind it
+- callbacks like `on_seed_phrase` become messages the other side answers, like `seed.confirm` / `seed.confirmed`
+- no `cli vault put ...` for now, only once we need it (serapath)
