@@ -7,6 +7,7 @@
 const daemon = require('../lib/node_modules/daemon')
 const serve_webrtc = require('../lib/node_modules/webrtc-bridge/page')
 const { make_tx } = require('../lib/node_modules/message')
+const debug_protocol = require('../lib/node_modules/debug-protocol')
 
 const [role, run, label] = location.hash.slice(1).split(':')
 // each device is its own subdomain of localhost, so its own origin and storage, but its one server
@@ -77,6 +78,41 @@ async function run_tests (run) {
   await news2.create_post('after tab 1 closed', 'web test')
   const later = await wait_for(news_b, async () => (await news_b.get_my_posts()).some(post => post.title === 'after tab 1 closed'))
   check('after the webrtc tab of device a closed, a post from its other tab still reaches device b', later)
+  await drive_ui(run)
+}
+
+// the real app page in an iframe (its own origin, so its own vault), driven through its ui with the debug protocol
+async function drive_ui (run) {
+  const box = document.createElement('div')
+  box.textContent = 'the app page, driven over postMessage (debug-protocol)'
+  const frame = document.createElement('iframe')
+  frame.src = `http://ui-${run}.datashell.localhost:9970/?debug`
+  frame.style.cssText = 'width:600px;height:400px;display:block'
+  const ui = debug_protocol.connect(frame)
+  box.append(frame)
+  document.body.append(box)
+  await ui.click({ in: 'system', selector: '.make-btn' })
+  await ui.click({ in: 'system', selector: '.make-network-btn' })
+  const [empty_name] = await ui.dialogs()
+  check('the debug protocol catches the alert of an empty name', empty_name?.text === 'Please enter your name.', JSON.stringify(empty_name))
+  await ui.type({ in: 'system', selector: '.username-input', value: 'bob' })
+  await ui.click({ in: 'system', selector: '.make-network-btn' })
+  const words = await ui.read({ in: 'system', selector: 'ol li' })
+  await ui.click({ in: 'system', selector: 'button', text: 'I wrote them down' })
+  for (const label of await ui.read({ in: 'system', selector: 'label', text: 'Word #' })) {
+    const n = Number(label.match(/#(\d+)/)[1])
+    await ui.type({ in: 'system', selector: 'label', text: `Word #${n} `, value: words[n - 1] })
+  }
+  await ui.click({ in: 'system', selector: 'button', text: 'Confirm' })
+  check('the debug protocol reads the 24 seed words and types 3 of them back', words.length === 24, words.length)
+  // the nav shows before the app is ready and a click before that does nothing (render_view returns), so like a user it waits for the status
+  await ui.read({ in: 'app', selector: '.connection-status', text: '🟢' })
+  await ui.click({ in: 'app', selector: 'nav button', text: 'New Post' })
+  await ui.type({ in: 'app', selector: '.post-title', value: 'hello from the debug protocol' })
+  await ui.type({ in: 'app', selector: '.post-content', value: 'typed by the runner' })
+  await ui.click({ in: 'app', selector: '.publish-btn' })
+  const titles = await ui.read({ in: 'app', selector: '.post h4' })
+  check('the runner made an account and a post through the ui, the post shows in my blog', titles.includes('hello from the debug protocol'), titles.join())
 }
 
 /***************************************
