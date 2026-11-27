@@ -62,6 +62,24 @@ so always 0, just that the "never" comes from nobody being able to truncate the 
 
 so a writer thats gone can still break replaying from genesis, the signed state is what stays. the signed view and system cores b cant rewrite alone, they need a quorum (`Math.min(signers.length, (signers.length >> 1) + 1)` in autobase `lib/store.js`, 2 of 2 here), only cores where it was the only signer (not checked). keeping old forks of a core and replicating them (serapaths hypercore-archive idea) would keep b's fork 0 blocks around, not checked either
 
+## a writer signs the same lengths again on fork 0
+
+`node docs/same-fork-check.js` (plain autobase 7.28.2, hypercore 11.40.3), for the question if a peer can sign an existing length on fork 0 again
+
+- a and b both write. b truncates its own core with `{ fork: 0 }` and writes other blocks over it, a bit longer than before. the fork stays 0 but the hash at the old length is different, so the same lengths are signed twice. then 2 new peers show up that talk to b first and to a a bit later, h fast forwards and g doesnt
+- a keeps its view and can still write
+- if a removed b before, g gets stuck every time. h mostly gets a's view, but sometimes it gets stuck too (why is below)
+- if b wasnt removed yet (like a stolen phone), h and g both get stuck, so fast forward doesnt help there
+- when b doesnt rewrite anything both get a's view
+- hypercore often logs a conflict in between, sometimes on b's own core too. autobase never throws or warns
+
+why h sometimes gets stuck when b was removed. it depends on which system core h is on when it meets a. every time the indexers change the system core gets a new key, here first only a signs it, then a and b, then only a again after the remove
+- when it works, h didnt apply anything yet while it only talked to b, so its still on the first system core where a alone signs. a's newest node points to a's newest system core, so h jumps there right away (`_checkSystemUpgrade` in `lib/apply-state.js`)
+- when its stuck, h already applied a0 and moved to the a and b system core, where both have to sign. `maybeSigned` sorts the indexers checkpoints, and when all of them have to sign it looks at the lowest one, thats b's. h only has b's rewritten blocks, they dont decode as autobase nodes and the error gets swallowed, so b's checkpoint stays empty and it never even checks for a new system core
+- the normal fast forward only starts when the signed system core is far enough ahead (`DEFAULT_MIN_FF` in `lib/fast-forward.js`), and thats only checked at open, after a reboot and after a fast forward. h wasnt far enough behind at that point. applying doesnt work either, the next nodes are b's, so h just sits at a0
+- to be sure i poked a stuck h. calling `_checkSystemUpgrade()` as it is did nothing, letting a's checkpoint count alone made h catch up right away
+- why h sometimes gets to the a and b core before it meets a and sometimes not i didnt look into
+
 ## what happens to the view and system cores over time
 
 `node docs/view-history-check.js` 

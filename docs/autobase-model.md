@@ -75,10 +75,11 @@ every device runs `apply` on the same nodes in the same order. a node always com
 - if it truncates its own writer core and appends something else (a higher fork), the other device in the check (a) took that truncate, it is valid for hypercore. a's signed view stayed as it was
 - a new peer that fast forwards (the default) starts from the signed state and gets the same view. a new peer with `fastForward: false`, that applies every node from the start, gets stuck, the old nodes of that writer are gone everywhere
 - the signed view and system cores it cant rewrite alone, they need the quorum (only cores where it was the only signer, not checked)
+- it can also truncate with `{ fork: 0 }` and sign other blocks for lengths it signed already. then a new peer with `fastForward: false` that meets it first gets stuck, and sometimes a fast forward one too. while it isnt removed yet both get stuck
 
 <details><summary>how we know</summary>
 
-**checked** `removed-indexer-check.js` (with a control where the writer does nothing). **code** "Not allowed to remove the last indexer" in autobase `lib/apply-calls.js`, a higher fork is a reorg in hypercore `lib/replicator.js`, a conflict only on the same fork (`checkConflict` in `lib/core.js`)
+**checked** `removed-indexer-check.js` (with a control where the writer does nothing), `same-fork-check.js` (the same fork rewrite). **code** "Not allowed to remove the last indexer" in autobase `lib/apply-calls.js`, a higher fork is a reorg in hypercore `lib/replicator.js`, a conflict only on the same fork (`checkConflict` in `lib/core.js`)
 
 </details>
 
