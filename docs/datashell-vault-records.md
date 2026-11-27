@@ -11,6 +11,8 @@ just so it's clear what this builds on, `vault_bee` already keeps these records 
 - `paired_devices/<device>`: name, writer keys, `last_online`, `removed`
 - `writer_requests/<app_id>`: a device asks for write access, the owner device processes it
 
+every key prefix the vault uses (these, `packs/`, the noise keys, the user key, the open invite and the relay config) is a constant in [vault-records](../lib/node_modules/vault-records/vault-records.js), the code uses those instead of the strings
+
 `<device>` everywhere is the device's `vault_bee` writer key in hex, so i guess use the same thing for bots.
 
 ## packs
