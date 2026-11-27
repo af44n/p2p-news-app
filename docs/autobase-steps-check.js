@@ -9,6 +9,10 @@
 //    its past when u follow the heads back, not always in its own heads. (b's view had a's a1 and b's next node still didnt
 //    have a1 in its past in 1 of 3 runs of an older version of this check, not explained)
 // 5. an ack is a block with no value (`append(null)` in autobase `ack()`), it only links what that indexer has seen
+// 6. a and b put their signatures into their own nodes, and the view is only signed as far as both of them signed it
+// 7. a device c that joins late with a lot to catch up doesnt apply every node, it jumps to what a and b signed
+//    (fast forward). with only a few small nodes it sometimes applies them all before the jump is ready, then
+//    autobase skips the jump (`_applyFastForward`, it has to be at least 16 system blocks ahead), so a and b write a lot first
 
 const path = require('path')
 const os = require('os')
@@ -64,14 +68,46 @@ async function main () {
     if (node.value === null) acks.push(`a[${a.local.length - 1}] (asked with ack()) links ${node.heads.map(head => `${short(head.key)}:${head.length}`).join(', ') || 'nothing'}`)
   }
   show(`5. acks, blocks with no value: ${acks.join(' | ') || 'none'}`, acks.length > 0)
+  for (let i = 0; i < 50; i++) {
+    await a.append('a-more-' + i)
+    await b.append('b-more-' + i)
+  }
+  await wait_for(async () => a.view.signedLength === a.view.length && b.view.length === a.view.length, [a, b])
+  const [by_a, by_b] = [await signed_by(a), await signed_by(b)]
+  show(`6. a's nodes sign the view up to ${by_a}, b's up to ${by_b}, a's view is signed up to ${a.view.signedLength}`, by_a > 0 && by_b > 0 && a.view.signedLength <= Math.min(by_a, by_b))
+  const store_c = new Corestore(path.join(dir, 'c'))
+  const stats = { nodes: 0 }
+  const c = make_base(store_c, a.key, stats)
+  let jumped = false
+  c.on('fast-forward', () => { jumped = true })
+  await c.ready()
+  streams.push(...connect(store_a, store_c))
+  const want = await values(a.view)
+  await wait_for(() => c.view.length >= want.length, [c])
+  const got = (await values(c.view)).slice(0, want.length)
+  const nodes = a.local.length + b.local.length
+  show(`7. c joined late, fast forward ${jumped}, same view as a ${JSON.stringify(got) === JSON.stringify(want)}, apply saw ${stats.nodes} of the ${nodes} nodes`, jumped && JSON.stringify(got) === JSON.stringify(want) && stats.nodes < nodes)
   for (const stream of streams) stream.destroy()
 }
 
 /***************************************
 HELPERS
 ***************************************/
-function make_base (store, key) {
-  return new Autobase(store, key, { valueEncoding: 'json', open: open_view, apply, ackInterval: 50, ackThreshold: 0 })
+// stats counts the nodes apply sees on that device
+function make_base (store, key, stats = null) {
+  const on_apply = stats ? (nodes, view, host) => { stats.nodes += nodes.length; return apply(nodes, view, host) } : apply
+  return new Autobase(store, key, { valueEncoding: 'json', open: open_view, apply: on_apply, ackInterval: 50, ackThreshold: 0 })
+}
+
+// how far a device signed the view, from the checkpoints in its own nodes
+async function signed_by (base) {
+  let length = 0
+  for (let i = 0; i < base.local.length; i++) {
+    const checkpoint = (await base.local.get(i)).checkpoint
+    const user = checkpoint && checkpoint.user[0] && checkpoint.user[0].checkpoint
+    if (user) length = Math.max(length, user.length)
+  }
+  return length
 }
 
 function open_view (store) { return store.get('log', { valueEncoding: 'json' }) }

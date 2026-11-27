@@ -83,12 +83,40 @@ every device runs `apply` on the same nodes in the same order. a node always com
 
 </details>
 
+## 6. how the signatures get collected
+
+nobody sends signatures around on their own, they travel inside the nodes
+
+- an indexer signs what is indexed on its device, the system core and every view up to that length, with its own key. those signatures go into its next node (the `checkpoint` of the block) and `digest` says which system core they belong to
+- every device reads the newest node of every indexer. once enough of them signed a length (the quorum, with 2 indexers thats both), they all name the same system core and the device indexed that far itself, it puts their signatures together and its view core is signed up to there
+- so the view is only signed as far as enough indexers signed it. with 2 indexers and b offline a's newest entries stay unsigned, a doesnt even sign them itself cuz nothing new gets indexed without b
+- every signature is for fork 0 (`core.signable(length, 0)`), thats why the signed cores never fork
+
+<details><summary>how we know</summary>
+
+**checked** `autobase-steps-check.js` 6 (both indexers nodes carry signatures, the view is signed no further than both signed), `index-sign-check.js` (one device alone indexes nothing with 2 indexers). **code** `_signViewCore` and where the blocks get their `checkpoint` in autobase `lib/apply-state.js`, `maybeSigned` takes the length enough indexers signed, the view gets them with `verifier.assemble` and `commit`
+
+</details>
+
+## 7. fast forward
+
+- a device that joins late doesnt have to apply every node since the start. it can jump to what the indexers signed, thats fast forward, its on by default (`fastForward: false` turns it off)
+- usually it starts in one of 2 ways. when the newest nodes of enough indexers name a newer system core than the one the device is on, it jumps there (`_checkSystemUpgrade`). and at open, after a reboot and after a fast forward, it looks if the signed system core is far enough ahead (`_queueFastForward`). theres also a forced one when a device cant recover its own state, and u can give it a system core key to start from (`fastForward: { key }`)
+- the jump only gets used when its at least 16 system blocks ahead of where the device already is (`DEFAULT_MIN_FF`, apply can lower it to 1 with `host.preferFastForward()`, the forced one ignores it). with little data the device sometimes applies everything itself before the jump is ready, then the jump is skipped. the view is the same either way
+- it trusts the indexers, not every writer. it opens the signed system core at that length and takes the views listed there, hypercore checks the signatures, and the nodes it jumps over never go through apply on that device
+- if a fast forward fails autobase waits 5 minutes before it tries again
+- it needs the indexers checkpoints. if one of them cant be read anymore (an indexer that rewrote its own core), a device thats already on a system core where that indexer has to sign cant jump, see the same fork part in [autobase-checks.md](autobase-checks.md)
+
+<details><summary>how we know</summary>
+
+**checked** `autobase-steps-check.js` 7 (a late device with a lot to catch up jumps and gets the same view), `removed-indexer-check.js` and `same-fork-check.js` (when it works and when it doesnt). **code** `_queueFastForward`, `_applyFastForward` and `MIN_FF_WAIT` in autobase `index.js`, `DEFAULT_MIN_FF` and `_upgrade` in `lib/fast-forward.js`, `_checkSystemUpgrade` in `lib/apply-state.js`
+
+</details>
+
 ## not in the story yet
 
-- how fast forward picks what to start from, and when it is used
 - what an optimistic write is
 - the real fork feature, `host.fork(indexers, system)`, for when the indexers are lost
-- how signatures are collected (`maybeSigned` in `lib/apply-state.js`)
 - the exact rule for when an entry is indexed, acks and confirmations in `lib/consensus.js`
 - why pin-check sometimes got nothing new signed for 40s with both devices connected
 - in a check b's view already had a's entry but b's next node didnt have it in its past (1 of 3 runs), not explained
