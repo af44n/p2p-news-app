@@ -93,6 +93,15 @@ why h sometimes gets stuck when b was removed. it depends on which system core h
 - the freeze goes away by itself. once nobody uses the copy for a bit corestore closes it (idle cores get gc'd), and when it opens again its not frozen anymore, the flag is saved but not read back when a core opens (`parseHeader` in `lib/core.js`). a peer that saw the fake version can do it again any time
 - only tried with the first device, not with other old states where someone had enough votes
 
+## what a prologue proves, and new fields in a manifest
+
+`node docs/prologue-check.js` (hypercore 11.40.3, autobase 7.28.2)
+
+- a new core with another signer and `{ hash, length }` of an old core as prologue gets the old blocks (`copyPrologue`), with a wrong hash the copy is refused ("Prologue does not match source"). so the prologue proves the data, the old key isnt needed for that
+- manifest version 2 has `linked`, a list of core keys. a fresh peer replicates a core with a key in there and reads it. autobase only fills it after `host.fork()`, a normal system core is version 1 without it (`_createSystemManifest` in autobase `lib/store.js`)
+- everything in the manifest is part of the key, so adding something gives the core another key
+- a field hypercore doesnt know yet decodes without an error and gets dropped, then the key check fails (`isValidManifest` in `lib/verifier.js`, used when a manifest comes in), so a peer would refuse that core. only the check function was tried, not a real peer on a newer version. a manifest version above 3 doesnt decode at all
+
 ## what happens to the view and system cores over time
 
 `node docs/view-history-check.js` 

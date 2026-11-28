@@ -48,7 +48,7 @@ device b opens the same base with the key. the first device adds it from inside 
 
 <details><summary>how we know</summary>
 
-**checked** `view-history-check.js` (new keys, prologue, same hash), `pinning-check.js` 6 (the system core at an old length still names the old view key), `indexer-offline-check.js` (2 indexers need both for a 3rd). `addWriter` in autobase `lib/apply-calls.js`
+**checked** `view-history-check.js` (new keys, prologue, same hash), `prologue-check.js` (the prologue proves the data, a new manifest field changes the key), `pinning-check.js` 6 (the system core at an old length still names the old view key), `indexer-offline-check.js` (2 indexers need both for a 3rd). `addWriter` in autobase `lib/apply-calls.js`
 
 </details>
 
