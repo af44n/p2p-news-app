@@ -25,6 +25,7 @@ main().then(on_done, on_error)
 
 async function main () {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pin-check-'))
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })) // dont leave the temp folder behind
   const store_a = new Corestore(path.join(dir, 'a'))
   const store_b = new Corestore(path.join(dir, 'b'))
   const vault = await make_vault(store_a)

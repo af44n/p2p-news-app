@@ -18,6 +18,7 @@ main().then(on_done, on_error)
 
 async function main () {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'empty-block-check-'))
+  proc.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })) // dont leave the temp folder behind
   let store = new Corestore(dir)
   let core = store.get({ name: 'log' })
   await core.ready()

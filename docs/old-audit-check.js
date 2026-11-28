@@ -20,6 +20,7 @@ main().then(on_done, on_error)
 
 async function main () {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'old-audit-check-'))
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })) // dont leave the temp folder behind
   const old_auditcore = load_old_auditcore()
   // 1.
   let store = new Corestore(dir)

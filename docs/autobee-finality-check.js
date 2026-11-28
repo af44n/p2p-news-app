@@ -16,6 +16,7 @@ main().catch(err => { console.error(err); process.exit(1) })
 
 async function main () {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'autobee-finality-'))
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })) // dont leave the temp folder behind
   const a = await open(path.join(dir, 'a'), null)
   const b = await open(path.join(dir, 'b'), a.key)
   const c = await open(path.join(dir, 'c'), a.key)

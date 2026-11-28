@@ -16,6 +16,7 @@ main().then(() => process.exit(results.every(ok => ok) ? 0 : 1), on_error)
 
 async function main () {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pinning-check-'))
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })) // dont leave the temp folder behind
   const store_a = new Corestore(path.join(dir, 'a'))
   const store_b = new Corestore(path.join(dir, 'b'))
   const a = make_base(store_a, null)

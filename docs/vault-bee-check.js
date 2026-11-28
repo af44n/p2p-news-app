@@ -21,6 +21,7 @@ main().then(on_done, on_error)
 
 async function main () {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-bee-check-'))
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })) // dont leave the temp folder behind
   const a = create_automap({ base: create_vault_base(new Corestore(path.join(dir, 'a')).namespace('vault')) })
   await a.ready()
   const b = create_automap({ base: create_vault_base(new Corestore(path.join(dir, 'b')).namespace('vault'), a.key) })
