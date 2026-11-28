@@ -117,6 +117,7 @@ nobody sends signatures around on their own, they travel inside the nodes
 ## not in the story yet
 
 - what an optimistic write is
+- what a new device should trust instead of the first device alone (chapter 7), thats a guarantee in the vault base spec now, [lib/node_modules/vault-base/DESIGN.md](../lib/node_modules/vault-base/DESIGN.md)
 - the real fork feature, `host.fork(indexers, system)`, for when the indexers are lost
 - the exact rule for when an entry is indexed, acks and confirmations in `lib/consensus.js`
 - why pin-check sometimes got nothing new signed for 40s with both devices connected
