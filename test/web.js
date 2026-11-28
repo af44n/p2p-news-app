@@ -105,14 +105,15 @@ async function drive_ui (run) {
   }
   await ui.click({ in: 'system', selector: 'button', text: 'Confirm' })
   check('the debug protocol reads the 24 seed words and types 3 of them back', words.length === 24, words.length)
-  // the nav shows before the app is ready and a click before that does nothing (render_view returns), so like a user it waits for the status
-  await ui.read({ in: 'app', selector: '.connection-status', text: '🟢' })
+  // the nav shows before the app is ready, a click right away opens that view once its ready
+  const [status] = await ui.read({ in: 'app', selector: '.connection-status' })
   await ui.click({ in: 'app', selector: 'nav button', text: 'New Post' })
   await ui.type({ in: 'app', selector: '.post-title', value: 'hello from the debug protocol' })
   await ui.type({ in: 'app', selector: '.post-content', value: 'typed by the runner' })
   await ui.click({ in: 'app', selector: '.publish-btn' })
   const titles = await ui.read({ in: 'app', selector: '.post h4' })
   check('the runner made an account and a post through the ui, the post shows in my blog', titles.includes('hello from the debug protocol'), titles.join())
+  check('the click on New Post came before the app was ready and still opened it', !status.includes('🟢'), status)
 }
 
 /***************************************
