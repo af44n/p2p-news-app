@@ -80,6 +80,19 @@ why h sometimes gets stuck when b was removed. it depends on which system core h
 - to be sure i poked a stuck h. calling `_checkSystemUpgrade()` as it is did nothing, letting a's checkpoint count alone made h catch up right away
 - why h sometimes gets to the a and b core before it meets a and sometimes not i didnt look into
 
+## an old copy of the first device
+
+`node docs/ff-hijack-check.js` (plain autobase 7.28.2, hypercore 11.40.3), for the question if someone can make a new peer trust indexers that never got there the right way
+
+- a is the first device, a copy of its storage is kept from when it was alone (an old backup, a sold laptop). then a adds b and c, everyone writes, b and c remove a. the attacker opens the old copy with corestore's `allowBackup`, there a is still the only indexer, so it adds its own device f and writes its own entries, all signed fine by a and f
+- a new peer only knows the base key, and the base key is a's key. autobase makes the device with that key the first indexer (`bootstrap()` in `lib/apply-state.js`), so the new peer asks a's newest block which system core comes next (`_checkSystemUpgrade`, the checkpoint is read from the newest block) and one vote is enough
+- a new peer that only talks to the attacker gets told to jump to the attackers system core and ends up with its view. with `fastForward: false` too, back then a was allowed to add f. a peer that only talks to b and c gets the real view
+- nothing is forged here, its an old state where the attacker alone had enough votes. removing a later doesnt help new peers
+- a peer that met the attacker first and an honest device after keeps the fake view. the honest device sees 2 signed versions of a's core for the same length and freezes its copy (`checkConflict` in hypercore `lib/core.js`). a frozen copy still tells its length but hands out no blocks (`isActive()` in `lib/replicator.js`)
+- honest devices dont pass that on to each other, they have the same version so theres no conflict for them. while one honest device isnt frozen new peers still get in through it, once all are frozen a new peer gets nothing. b and c keep their own view the whole time
+- the freeze goes away by itself. once nobody uses the copy for a bit corestore closes it (idle cores get gc'd), and when it opens again its not frozen anymore, the flag is saved but not read back when a core opens (`parseHeader` in `lib/core.js`). a peer that saw the fake version can do it again any time
+- only tried with the first device, not with other old states where someone had enough votes
+
 ## what happens to the view and system cores over time
 
 `node docs/view-history-check.js` 

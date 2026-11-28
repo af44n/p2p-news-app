@@ -103,13 +103,14 @@ nobody sends signatures around on their own, they travel inside the nodes
 - a device that joins late doesnt have to apply every node since the start. it can jump to what the indexers signed, thats fast forward, its on by default (`fastForward: false` turns it off)
 - usually it starts in one of 2 ways. when the newest nodes of enough indexers name a newer system core than the one the device is on, it jumps there (`_checkSystemUpgrade`). and at open, after a reboot and after a fast forward, it looks if the signed system core is far enough ahead (`_queueFastForward`). theres also a forced one when a device cant recover its own state, and u can give it a system core key to start from (`fastForward: { key }`)
 - the jump only gets used when its at least 16 system blocks ahead of where the device already is (`DEFAULT_MIN_FF`, apply can lower it to 1 with `host.preferFastForward()`, the forced one ignores it). with little data the device sometimes applies everything itself before the jump is ready, then the jump is skipped. the view is the same either way
-- it trusts the indexers, not every writer. it opens the signed system core at that length and takes the views listed there, hypercore checks the signatures, and the nodes it jumps over never go through apply on that device
+- it trusts the indexers of the system core its on, not every writer. it opens the signed system core at that length and takes the views listed there, hypercore checks the signatures, and the nodes it jumps over never go through apply on that device
+- a new device starts with only the base key, and the device with that key is the first indexer (`bootstrap()` in `lib/apply-state.js`). so whoever has an old copy of the first device can tell new devices what comes next, also after it got removed, see the old copy part in [autobase-checks.md](autobase-checks.md)
 - if a fast forward fails autobase waits 5 minutes before it tries again
 - it needs the indexers checkpoints. if one of them cant be read anymore (an indexer that rewrote its own core), a device thats already on a system core where that indexer has to sign cant jump, see the same fork part in [autobase-checks.md](autobase-checks.md)
 
 <details><summary>how we know</summary>
 
-**checked** `autobase-steps-check.js` 7 (a late device with a lot to catch up jumps and gets the same view), `removed-indexer-check.js` and `same-fork-check.js` (when it works and when it doesnt). **code** `_queueFastForward`, `_applyFastForward` and `MIN_FF_WAIT` in autobase `index.js`, `DEFAULT_MIN_FF` and `_upgrade` in `lib/fast-forward.js`, `_checkSystemUpgrade` in `lib/apply-state.js`
+**checked** `autobase-steps-check.js` 7 (a late device with a lot to catch up jumps and gets the same view), `removed-indexer-check.js` and `same-fork-check.js` (when it works and when it doesnt), `ff-hijack-check.js` (what a new device trusts). **code** `_queueFastForward`, `_applyFastForward` and `MIN_FF_WAIT` in autobase `index.js`, `DEFAULT_MIN_FF` and `_upgrade` in `lib/fast-forward.js`, `_checkSystemUpgrade` in `lib/apply-state.js`
 
 </details>
 
