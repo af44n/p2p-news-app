@@ -93,6 +93,10 @@ why h sometimes gets stuck when b was removed. it depends on which system core h
 - the freeze goes away by itself. once nobody uses the copy for a bit corestore closes it (idle cores get gc'd), and when it opens again its not frozen anymore, the flag is saved but not read back when a core opens (`parseHeader` in `lib/core.js`). a peer that saw the fake version can do it again any time
 - only tried with the first device, not with other old states where someone had enough votes
 
+## a fork in the past and pinned links
+
+`node docs/fork-pin-check.js` (plain autobase 7.28.2), the same old copy of the first device. both branches keep the same autobase key and both stay on fork 0, each gets its own signed view core. a pin (length + tree hash, like `pin()`) made after the split only matches the real branch, the fake one has another hash at that length. a pin made before the split matches both, the tree hash only covers the data and both branches have the same blocks there. so a link can tell the branches apart only when its newer than the split, and it has to come from someone u trust
+
 ## what a prologue proves, and new fields in a manifest
 
 `node docs/prologue-check.js` (hypercore 11.40.3, autobase 7.28.2)
