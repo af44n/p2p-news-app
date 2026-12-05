@@ -14,9 +14,9 @@ works the same in any repo, e.g. flamingo-node
 
 if the fix is in a module we have our own fork of, we dont patch, we point the dependency at the fork commit instead, like `"@hyperswarm/dht-relay": "github:serapath/hyperdht-relay#<commit>"` (and `overrides` if other modules depend on it too, like `sodium-universal`)
 
-the patches left now: blind-pairing (below), till [holepunchto/blind-pairing#15](https://github.com/holepunchto/blind-pairing/pull/15) is merged
+no patches are left now. the last one was blind-pairing (below), its one line in our own code now, [holepunchto/blind-pairing#15](https://github.com/holepunchto/blind-pairing/pull/15) still has the `closest` fix for upstream
 
-# Patch 1 (blind-pairing)
+# blind-pairing (was a patch, now a line in our code)
 
 ## Problem
 
@@ -33,16 +33,17 @@ The problem is that blind-pairing uses RTT value from the rawstream and uses it 
 
 ## Root Cause
 
-The root cause appears to be because of browsers using dht-relay and Websockets. Which don't have this `rtt` value property. This doc will be updated after more researching.
+With `custodial: false` the browser's noise stream runs over the relay's own `Stream` (dht-relay `lib/node.js` makes the `SecretStream` without a raw stream, `lib/stream.js` starts it on the relay stream), and that stream has no `rtt`.
 
 
 ## Solution
 
-- a channel without an `rtt` (a relayed stream) counts as `rtt` 0
+- our relay swarm gives every connection without an `rtt` an `rtt` of 0 (`give_rtt` in `lib/node_modules/identity-networking/identity-networking.js`), so blind-pairing can pick it and nothing in `node_modules` changes
 
 ## Code Change Summary
 
-- `const rtt = ch._mux.stream.rawStream?.rtt ?? 0`, and `closest` is updated now so it really picks the closest channel
+- `swarm.on('connection', give_rtt)` on the relay swarm, `give_rtt` sets `socket.rawStream.rtt = 0` when its missing
+- `docs/blind-pairing-rtt-check.js` pairs 2 devices through a local relay like 2 browsers, without it pairing never starts, with it they pair
 
 ## Example Before
 
@@ -55,16 +56,14 @@ The root cause appears to be because of browsers using dht-relay and Websockets.
 ## Example After
 
 ```js
-        const rtt = ch._mux.stream.rawStream?.rtt ?? 0 // a relayed stream (dht-relay in browsers) has no rtt
-        if (rtt < closest) {
-          closest = rtt
-          channel = ch
-        }
+function give_rtt (socket) {
+  if (socket.rawStream && socket.rawStream.rtt === undefined) socket.rawStream.rtt = 0
+}
 ```
-Find the whole code in [patches/blind-pairing+2.3.1.patch](../patches/blind-pairing+2.3.1.patch) (it also fixes `const closest` to `let closest`, the old code never updated it)
+blind-pairing itself still has `const closest = Infinity`, it never changes, so it takes the last peer in the list instead of the closest one. pairing still works, the fix for that is in the PR above
 
 
 
-This patch allows `blind-pairing` to be successfully completed along both browser and node/bare environments.
+This lets `blind-pairing` finish in browsers too, node and bare connections have a real `rtt` anyway.
 
 
