@@ -21,7 +21,7 @@ u said the p2p vault has to support datashell.js (mostly STATE.js) with all its 
 2. **a localdb compatible db over a sub.** `const vault_db = await vault.localdb('state')` gives the methods STATE uses (`add`, `read`, `read_all`, `append`, `push`, `wash`, `gen_id`) like localdb, so STATE doesnt change. reads stay synchronous cuz they come from a copy in memory that is loaded once before STATE starts. writes change the copy right away and go to the vault in the background (`append` as one batch), and a `watch` on the sub puts writes from other devices into the copy. then the root does `statedb.admin(() => vault_db)`
 3. **`.namespace(name)` on the app vault.** a sub and a corestore namespace together, `{ ...sub(name), store: store.namespace(name) }`, so a module or instance gets its own keys and its own cores (for its `sdb.disk`) with one call. its the `app1_store.namespace('page.js').namespace('disk')` chain from ur snippet, with child modules under the module namespace and not under its disk like anna asked
 4. **`clear()` on a sub**, all keys under it deleted in one batch, for `wash`
-5. **tell STATE when another device changed something.** with the copy in memory, a write from another device lands in the copy but STATE doesnt know. `watch(prefix, fn)` from the namespaced api task can call one of the `statedb.admin.on` callbacks, which one is a question for anna and ahmad
+5. **tell STATE when another device changed something.** with the copy in memory, a write from another device lands in the copy but STATE doesnt know. `watch(prefix, fn)` from the grouped api task can call one of the `statedb.admin.on` callbacks, which one is a question for anna and ahmad
 
 <details><summary>questions for anna and ahmad</summary>
 
