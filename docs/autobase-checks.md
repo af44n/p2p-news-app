@@ -106,6 +106,10 @@ why h sometimes gets stuck when b was removed. it depends on which system core h
 - everything in the manifest is part of the key, so adding something gives the core another key
 - a field hypercore doesnt know yet decodes without an error and gets dropped, then the key check fails (`isValidManifest` in `lib/verifier.js`, used when a manifest comes in), so a peer would refuse that core. only the check function was tried, not a real peer on a newer version. a manifest version above 3 doesnt decode at all
 
+## what host.fork() does, and what goes into `linked`
+
+`node docs/host-fork-check.js` (plain autobase 7.28.2). `host.fork(indexers, system)` is called inside apply, autobase only takes it when `system` is the current system core, its indexed that far and every new indexer is an active writer (`validateFork` in `lib/apply-state.js`). then the base switches to that indexer set right away, without an add or remove, and gets a new system core and a new encryption core. the new system core has a prologue and the key of the new encryption core in `linked`, not the old system core. its not in autobase's readme
+
 ## what happens to the view and system cores over time
 
 `node docs/view-history-check.js` 
