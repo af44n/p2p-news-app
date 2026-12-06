@@ -2,9 +2,11 @@
 
 u said the p2p vault has to support datashell.js (mostly STATE.js) with all its features and the admin apis (`sdb.admin`), and that the vault goes in where the localdb dummy is now. so this compares what STATE uses from localdb today with what our vault gives an app, and proposes tasks for whats missing (`.sub`, `.namespace` and a few more). none of the tasks is built, its to discuss with anna and ahmad first
 
+**update after ur review:** the proposed tasks below are replaced. STATE gets refactored for the vault instead of the vault copying localdb. STATE becomes async, `sdb.disk` is an autodisk, `sdb.watch` watches paths, and the names come from the vault, not from localdb. a first sketch is in [sdb-disk.md](sdb-disk.md)
+
 ## what STATE uses today
 
-- STATE gets its db through `statedb.admin(imported_db = localdb)`, it calls `db = imported_db()` ([STATE.js#L774-L786](https://github.com/playproject-io/datashell/blob/9d464faca257537d0bb7955a806dcc52274d6a12/lib/node_modules/STATE.js#L774-L786)). so the vault plugs in by giving admin a function that returns a db with the same methods
+- the root calls `const admin_api = statedb.admin(localdb)` ([example1/page.js#L4](https://github.com/playproject-io/datashell/blob/9d464faca257537d0bb7955a806dcc52274d6a12/web/example1/page.js#L4)), `admin(imported_db = localdb)` then calls `db = imported_db()` ([STATE.js#L774-L786](https://github.com/playproject-io/datashell/blob/9d464faca257537d0bb7955a806dcc52274d6a12/lib/node_modules/STATE.js#L774-L786)). so the vault plugs in by giving admin a function that returns a db with the same methods
 - localdb is localStorage with a `153/` prefix in front of every key, keys are arrays joined with `/` (`['state', id]` -> `153/state/<id>`). its methods are `add`, `read`, `read_all`, `append`, `push`, `drop`, `length`, `find`, `wash`, `gen_id` ([localdb.js](https://github.com/playproject-io/datashell/blob/9d464faca257537d0bb7955a806dcc52274d6a12/lib/node_modules/localdb.js))
 - **every call is synchronous.** STATE calls `db.read` all over the place, and `add`, `gen_id`, `append`, `read_all`, `wash` and `push` too, never with `await`
 - STATE doesnt use `length`, `find` and `drop`. `read_all` and `gen_id` go over every key under a prefix. `append` writes many keys at once (the state entries when the root starts). `wash` clears everything, admin does that when the stored `playproject_version` isnt the current one, and `load(snapshot)` (import) does it before it writes the snapshot and reloads the page
@@ -25,11 +27,11 @@ u said the p2p vault has to support datashell.js (mostly STATE.js) with all its 
 
 <details><summary>questions for anna and ahmad</summary>
 
-- is a copy in memory ok for STATE (all its state for one app in memory at once), or should STATE become async instead
-- the sub separator, automap's `sub` uses `\x00` like hyperbee, our vault records use `/`. localdb keys use `/` too, so i would keep `/` for the app vault
-- `wash` on a version change clears everything today. with a p2p vault that clears it on every device, so i think that belongs to the migration task (fix.json version by version like u said) and not to a wash
-- STATE keeps the drive files as entries with their `raw` content. later that could be one `sdb.disk` (an autodisk) per instance, that would use 3
-- two devices change the same key, autobase order decides who wins. does STATE need more than that anywhere
+- is a copy in memory ok for STATE (all its state for one app in memory at once), or should STATE become async instead. **u said async, tricks that keep some parts sync are ok**
+- the sub separator, automap's `sub` uses `\x00` like hyperbee, our vault records use `/`. localdb keys use `/` too, so i would keep `/` for the app vault. **u said it makes sense**
+- `wash` on a version change clears everything today. with a p2p vault that clears it on every device, so i think that belongs to the migration task (fix.json version by version like u said) and not to a wash. **u agreed, and maybe its not called wash**
+- STATE keeps the drive files as entries with their `raw` content. later that could be one `sdb.disk` (an autodisk) per instance, that would use 3. **u said yes, and the app facing api changes too (`sdb.drive` -> `sdb.disk`)**
+- two devices change the same key, autobase order decides who wins. does STATE need more than that anywhere (i meant when the later write replacing the other isnt enough, like 2 lists that should be merged)
 
 </details>
 
