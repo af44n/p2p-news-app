@@ -39,7 +39,7 @@ serapath asked what every `put` / `get` / `del` / `watch` of the vault is for, e
 - `packs/` are the named disks, `pkg` (`packs.js` writes them)
 - what an app stores through `vault_put` / `vault_get` / `vault_del` / `vault_watch` (`lib/datashell.js`, under `<app_instance_id>/`, the news app watches `subscribed_peers` like that) is its own data, `disk`
 - `config/relays` and `config/default_relay`, the relay urls the user added, dont fit one group clearly, they are settings of the person or the device. open, `pod` is my guess
-- nothing is a `bot` yet, bots run from packs and have no records in the vault bee
+- nothing is a `bot` yet, `vault-records.js` has no key for bots
 
 questions for basim: is the `kind.action` type ok with u, and should the vault group live in runtime.js or in a module the daemon loads?
 

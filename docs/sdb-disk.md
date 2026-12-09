@@ -1,6 +1,6 @@
 # sdb.disk, a first sketch (proposal, the folder view is built)
 
-u said STATE gets refactored for the vault, and every module and instance gets its own disk with a real disk api, a list that streams, reading and writing at an offset, batch, and a watch on paths. this compares what hyperdrive and our autodisk give today and sketches how `sdb.disk` could look. the folder view with the calls below is built as the `sdb-disk` module (in the pull request that moves the vault modules into the datashell repo, with its README and numbers), the pull request writes further down are not
+u said STATE gets refactored for the vault, and every module and instance gets its own disk with a real disk api, a list that streams, reading and writing at an offset, batch, and a watch on paths. this compares what hyperdrive and our autodisk give today and sketches how `sdb.disk` could look. the folder view with the calls below is built as the `sdb-disk` module, which goes into the datashell repo with the other vault modules (its README has the numbers), the pull request writes further down are not
 
 ## what plain hyperdrive 13 already has
 
