@@ -4,7 +4,7 @@
 const tests = [
   require('../lib/node_modules/vault-base/vault-base.test.js'),
   require('../lib/node_modules/packs/packs.test.js'),
-  require('../lib/node_modules/code-to-disk/code-to-disk.test.js'),
+  require('../lib/node_modules/build/build.test.js'),
   require('../lib/node_modules/disk-loader/disk-loader.test.js'),
   require('../lib/node_modules/dat-localhost/dat-localhost.test.js')
 ]

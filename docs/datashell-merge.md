@@ -20,7 +20,7 @@ at flamingo-node `e52c15c`
 - the process in the browser, `daemon`, `message`, `webrtc-bridge`, and `lib/vault-worker.js`, `lib/build-vault.js` and the page side in `lib/datashell.js`
 - the system ui (logging in, pairing, the device list), `lib/websys-ui.js` and `lib/clisys-ui.js`, and the cli entry `lib/run.js`
 - `lib/app-vault-test.js`, what an app gets from datashell
-- links and loading code from disks, `disk-link`, `disk-loader`, `code-to-disk`
+- links and loading code from disks, `disk-link`, `disk-loader`, `build`
 - testing with iframe devices, `debug-protocol`, `iframe-runtime`, `virtual-device` and `test/web.js`
 - small ones, `dat-localhost`, `sleep-watch`, `local-storage-shim`, `relay`
 - the specs, `autocore`, `ownbase`, `orgbase`
